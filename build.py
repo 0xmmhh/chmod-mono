@@ -18,10 +18,10 @@ def put(name,pen):
 def label(p,i):
     for k,c in enumerate('rwx'):
         if i & (4>>k):
-            src[c].draw(TransformPen(p,(.298,0,0,.39,31+180*k,-266)))
+            src[c].draw(TransformPen(p,(.322,0,0,.421,9+194*k,-274)))
         else:
-            x=60+k*180
-            p.moveTo((x,-182));p.lineTo((x,-148));p.lineTo((x+120,-148));p.lineTo((x+120,-182));p.closePath()
+            x=41+k*194
+            p.moveTo((x,-183));p.lineTo((x,-147));p.lineTo((x+130,-147));p.lineTo((x+130,-183));p.closePath()
 layers={}
 for i,d in enumerate(digits[:8]):
     p=TTGlyphPen(None)
@@ -42,8 +42,9 @@ for j in range(3):
 rules+=["feature calt {","ignore sub @num @oct' @oct' @oct', @oct' @oct' @oct' @num;","sub @oct' lookup L0 @oct' lookup L1 @oct' lookup L2;","} calt;"]
 addOpenTypeFeaturesFromString(f,'\n'.join(rules),tables=['GSUB'])
 for rec in f['name'].names:
-    v={1:'Chmod Mono',2:'Regular',3:'Chmod Mono 1.0',4:'Chmod Mono Regular',6:'ChmodMono-Regular',16:'Chmod Mono',17:'Regular'}.get(rec.nameID)
+    v={1:'Chmod Mono',2:'Regular',3:'Chmod Mono 1.001',5:'Version 1.001',4:'Chmod Mono Regular',6:'ChmodMono-Regular',16:'Chmod Mono',17:'Regular'}.get(rec.nameID)
     if v:rec.string=v.encode(rec.getEncoding())
+f['head'].fontRevision=1.001
 f.save('ChmodMono.ttf')
 data=base64.b64encode(Path('ChmodMono.ttf').read_bytes()).decode()
 Path('demo.html').write_text("""<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Chmod Mono</title>
