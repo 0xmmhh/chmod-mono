@@ -1,17 +1,66 @@
+"""Check shaping, label contents and cell widths against Python's stat.filemode."""
+from pathlib import Path
+import stat
+
 import uharfbuzz as hb
 from fontTools.ttLib import TTFont
-f=TTFont('ChmodMono.ttf')
-font=hb.Font(hb.Face(open('ChmodMono.ttf','rb').read()))
-def shape(s):
-    buf=hb.Buffer()
-    buf.add_str(s)
+
+tt = TTFont('ChmodMono.ttf')
+font = hb.Font(hb.Face(Path('ChmodMono.ttf').read_bytes()))
+colors = tt['COLR'].ColorLayers
+
+
+def shape(text, **features):
+    buf = hb.Buffer()
+    buf.add_str(text)
     buf.guess_segment_properties()
-    hb.shape(font,buf)
-    assert all(p.x_advance==600 for p in buf.glyph_positions)
-    return [f.getGlyphName(g.codepoint) for g in buf.glyph_infos if f.getGlyphName(g.codepoint).startswith('mode')]
-for i in range(512):
-    s=f'{i:03o}'
-    assert shape('chmod '+s+' file')==shape(s)==[f'mode{j}{n}' for j,n in enumerate(s)],s
-for s in ('47','1755','0755','985','12345','8576'):
-    assert not shape(s)
-print('512 modes OK')
+    hb.shape(font, buf, features)
+    assert len(buf.glyph_infos) == len(text), text
+    assert all(p.x_advance == 600 for p in buf.glyph_positions), text
+    labels = []
+    for i, g in enumerate(buf.glyph_infos):
+        name = tt.getGlyphName(g.codepoint)
+        if name not in colors:
+            continue
+        base, bits = colors[name]
+        assert base.name == tt.getBestCmap()[ord(text[i])]
+        assert bits.colorID == len(labels) % 3
+        assert bits.name[-1] == text[i]
+        val = int(text[i])
+        suffix = bits.name[4]
+        label = ('r' if val & 4 else '-') + ('w' if val & 2 else '-')
+        label += suffix if val & 1 else {'x':'-', 's':'S','t':'T'}[suffix]
+        labels.append(label)
+    return ''.join(labels)
+
+
+for size in (3, 4):
+    for i in range(8**size):
+        s = f'{i:0{size}o}'
+        expected = stat.filemode(stat.S_IFREG | i)[1:]
+        actual = shape('chmod '+s+' file')
+        assert actual == expected, (s,actual,expected)
+        assert shape(s, ss01=True) == expected, s
+        assert not shape(s), s
+
+for s in ('HTTP 404','HTTP 500','2026','port 443','chmod 12345','chmod 7555.txt',
+          'chmod 755a','chmod 7558','chmod 88','chmod 999','chmod 765/','mychmod 777',
+          'chmod 8080','chmod +x','chmod 00000','chmod 755.0'):
+    assert not shape(s), (s,shape(s))
+for prefix in ('sudo chmod ', '/bin/chmod ', 'chmod -R ', 'chmod -- ', 'chmod    ','chmod -v ', 'chmod -c '):
+    assert shape(prefix+'0755 foo') == 'rwxr-xr-x',prefix
+assert shape('chmod 755 f && chmod 600 g') == 'rwxr-xr-xrw-------'
+assert not shape('chmod 755', calt=False)
+assert not shape('chmod ') and not shape('755 file')
+print('512 + 4096 modes OK, including opt-in ss01, cell widths and negative controls')
+
+tt = TTFont('ChmodMonoLoose.ttf')
+font = hb.Font(hb.Face(Path('ChmodMonoLoose.ttf').read_bytes()))
+colors = tt['COLR'].ColorLayers
+for size in (3, 4):
+    for i in range(8**size):
+        assert shape(f'{i:0{size}o}') == stat.filemode(stat.S_IFREG | i)[1:]
+assert shape('HTTP 404') == 'r-----r--'
+for invalid in ('12345', '07558', '7555.txt', 'x755', '2777a', '47777', '47550'):
+    assert not shape(invalid), invalid
+print('Loose fallback OK')

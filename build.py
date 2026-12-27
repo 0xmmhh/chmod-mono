@@ -1,56 +1,121 @@
-from fontTools.ttLib import TTFont
-from fontTools.pens.ttGlyphPen import TTGlyphPen
-from fontTools.pens.transformPen import TransformPen
-from fontTools.colorLib.builder import buildCOLR,buildCPAL
-from fontTools.feaLib.builder import addOpenTypeFeaturesFromString
-from pathlib import Path
+"""Generate Chmod Mono and its standalone preview from DM Mono."""
 import base64
+from pathlib import Path
+from string import ascii_letters, digits
 
-f=TTFont('DMMono_400Regular.ttf',recalcTimestamp=False)
-cm=f.getBestCmap()
-digits=[cm[ord(c)] for c in '0123456789']
-src=f.getGlyphSet()
-def put(name,pen):
-    glyph=pen.glyph()
-    f['glyf'][name]=glyph
+from fontTools.colorLib.builder import buildCOLR, buildCPAL
+from fontTools.feaLib.builder import addOpenTypeFeaturesFromString
+from fontTools.pens.transformPen import TransformPen
+from fontTools.pens.ttGlyphPen import TTGlyphPen
+from fontTools.ttLib import TTFont
+
+FONT = 'ChmodMono.ttf'
+VERSION = '1.100'
+f = TTFont('DMMono_400Regular.ttf', recalcTimestamp=False)
+cm = f.getBestCmap()
+src = f.getGlyphSet()
+layers = {}
+
+
+def names(chars):
+    return ' '.join(cm[ord(c)] for c in chars)
+
+
+def put(name, pen):
+    glyph = pen.glyph()
+    f['glyf'][name] = glyph
     glyph.recalcBounds(f['glyf'])
-    f['hmtx'][name]=(600,glyph.xMin)
-def label(p,i):
-    for k,c in enumerate('rwx'):
-        if i & (4>>k):
-            src[c].draw(TransformPen(p,(.322,0,0,.421,9+194*k,-274)))
+    f['hmtx'][name] = (600, glyph.xMin)
+
+
+def permissions(value, suffix):
+    letters = ['r' if value & 4 else '-', 'w' if value & 2 else '-']
+    return ''.join(letters) + (suffix if value & 1 else suffix.upper() if suffix != 'x' else '-')
+
+
+def draw_label(pen, label):
+    for k, c in enumerate(label):
+        if c == '-':
+            x = 41 + k * 194
+            pen.moveTo((x, -183))
+            pen.lineTo((x, -147))
+            pen.lineTo((x+130, -147))
+            pen.lineTo((x+130, -183))
+            pen.closePath()
         else:
-            x=41+k*194
-            p.moveTo((x,-183));p.lineTo((x,-147));p.lineTo((x+130,-147));p.lineTo((x+130,-183));p.closePath()
-layers={}
-for i,d in enumerate(digits[:8]):
-    p=TTGlyphPen(None)
-    label(p,i)
-    put('bits'+str(i),p)
-    for j in range(3):
-        name=f'mode{j}{i}'
-        p=TTGlyphPen(None)
-        src[d].draw(p)
-        label(p,i)
-        put(name,p)
-        layers[name]=[(d,65535),('bits'+str(i),j)]
-f['COLR']=buildCOLR(layers,version=0)
-f['CPAL']=buildCPAL([[(.02,.58,.40,1.),(.45,.32,.94,1.),(.89,.30,.08,1.)]])
-rules=['languagesystem DFLT dflt;','languagesystem latn dflt;','@oct=['+' '.join(digits[:8])+'];','@num=['+' '.join(digits)+'];']
-for j in range(3):
-    rules+=['@m%d=['%j+' '.join(f'mode{j}{i}' for i in range(8))+'];',f'lookup L{j} {{ sub @oct by @m{j}; }} L{j};']
-rules+=["feature calt {","ignore sub @num @oct' @oct' @oct', @oct' @oct' @oct' @num;","sub @oct' lookup L0 @oct' lookup L1 @oct' lookup L2;","} calt;"]
-addOpenTypeFeaturesFromString(f,'\n'.join(rules),tables=['GSUB'])
+            sy = .32 if c.isupper() or c == 't' else .421
+            src[cm[ord(c)]].draw(TransformPen(pen, (.322, 0, 0, sy, 9+194*k, -274)))
+
+
+rules = ['languagesystem DFLT dflt;', 'languagesystem latn dflt;',
+         '@oct = [' + names('01234567') + '];',
+         '@word = [' + names(ascii_letters + digits + '_.-') + '];',
+         '@tail = [' + names(ascii_letters + digits + '_./-') + '];']
+for role in range(3):
+    for suffix in ('x', 't' if role == 2 else 's'):
+        group = f'R{role}{suffix}'
+        variants = []
+        for i in range(8):
+            digit = cm[ord(str(i))]
+            label = permissions(i, suffix)
+            bits = f'bits{suffix}{i}'
+            if bits not in f['glyf']:
+                p = TTGlyphPen(None)
+                draw_label(p, label)
+                put(bits, p)
+            mode = f'mode{role}{suffix}{i}'
+            p = TTGlyphPen(None)
+            src[digit].draw(p)
+            draw_label(p, label)
+            put(mode, p)
+            layers[mode] = [(digit, 65535), (bits, role)]
+            variants.append(mode)
+        rules.append(f'lookup {group} {{ sub @oct by [{" ".join(variants)}]; }} {group};')
+
+f['COLR'] = buildCOLR(layers, version=0)
+f['CPAL'] = buildCPAL([[(.02,.58,.40,1.), (.45,.32,.94,1.), (.89,.30,.08,1.)]])
+
+
+def feature(tag, prefixes):
+    rules.append(f'feature {tag} {{')
+    for prefix in prefixes:
+        # The leading special digit stays unchanged. Only the last three digits
+        # are replaced. Reject extra digits and partial command names.
+        for flags in [*range(8), None]:
+            lookbehind = prefix + ('' if flags is None else names(str(flags)) + ' ')
+            target = lookbehind + "@oct' @oct @oct"
+            rules.append(f'ignore sub @word {target}, {target} @tail;')
+            ops = []
+            for j, spec in enumerate('sst'):
+                suffix = spec if (flags or 0) & (4 >> j) else 'x'
+                ops.append(f"@oct' lookup R{j}{suffix}")
+            rules.append('sub ' + lookbehind + ' '.join(ops) + ';')
+    rules.append(f'}} {tag};')
+
+
+prefixes = [names('chmod' + ' '*n + option + ' '*m) + ' '
+            for n in range(1, 5)
+            for option, m in [('', 0), ('-R', 1), ('-v', 1), ('-c', 1), ('--', 1)]]
+base_rules = rules.copy()
+feature('calt', prefixes)
+feature('ss01', [''])
+addOpenTypeFeaturesFromString(f, '\n'.join(rules), tables=['GSUB'])
 for rec in f['name'].names:
-    v={1:'Chmod Mono',2:'Regular',3:'Chmod Mono 1.001',5:'Version 1.001',4:'Chmod Mono Regular',6:'ChmodMono-Regular',16:'Chmod Mono',17:'Regular'}.get(rec.nameID)
-    if v:rec.string=v.encode(rec.getEncoding())
-f['head'].fontRevision=1.001
-f.save('ChmodMono.ttf')
-data=base64.b64encode(Path('ChmodMono.ttf').read_bytes()).decode()
-Path('demo.html').write_text("""<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Chmod Mono</title>
-<style>@font-face{font-family:Chmod;src:url(data:font/ttf;base64,"""+data+""")}body{max-width:900px;margin:12vh auto;padding:5vw;background:#f4f5f2;color:#1b2223;font:18px system-ui}textarea{display:block;color:inherit;width:100%;margin:1em 0;background:none;border:0;font:clamp(20px,5.1vw,64px)/1.65 Chmod;font-feature-settings:"calt" 1}input:not(:checked)~textarea{font-feature-settings:"calt" 0}</style>
-<h1>Chmod Mono</h1><input checked type=checkbox id=on><label for=on> Show permissions</label>
-<textarea spellcheck=false rows=5>chmod 754 run.sh
-chmod 644 notes
-chmod 600 key</textarea>
-Edit the numbers. Green = owner, purple = group, orange = others.<br>Any three octal digits can trigger the labels, even outside chmod.""")
+    v = {1:'Chmod Mono', 2:'Regular', 3:'Chmod Mono '+VERSION, 5:'Version '+VERSION,
+         4:'Chmod Mono Regular', 6:'ChmodMono-Regular', 16:'Chmod Mono', 17:'Regular'}.get(rec.nameID)
+    if v:
+        rec.string = v.encode(rec.getEncoding())
+f['head'].fontRevision = float(VERSION)
+f.save(FONT)
+data = base64.b64encode(Path(FONT).read_bytes()).decode()
+Path('demo.html').write_text(Path('demo.template.html').read_text().replace('FONT_DATA', data))
+
+# Fallback for terminals that isolate arguments and expose no stylistic sets.
+rules = base_rules
+feature('calt', [''])
+addOpenTypeFeaturesFromString(f, '\n'.join(rules), tables=['GSUB'])
+for rec in f['name'].names:
+    if rec.nameID in (1, 3, 4, 6, 16):
+        rec.string = rec.toUnicode().replace('Chmod Mono','Chmod Mono Loose').replace(
+            'ChmodMono-Regular','ChmodMonoLoose-Regular').encode(rec.getEncoding())
+f.save('ChmodMonoLoose.ttf')

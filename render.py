@@ -11,7 +11,7 @@ def frame(i):
     im=Image.new('RGB',(1080,1080),'#306f5b' if end else '#f4f5f2')
     d=ImageDraw.Draw(im)
     def write(x,y,s,n,title=False,c=ink,anchor='ls'):
-        d.text((x,y),s,font=font(n,title),anchor=anchor,fill=c,embedded_color=True,stroke_width=1 if title else 0)
+        d.text((x,y),s,font=font(n,title),anchor=anchor,fill=c,embedded_color=True,features=['ss01'] if s.isdigit() else [],stroke_width=1 if title else 0)
     if end:
         for j,y in enumerate([77,190,303,808,921,1034]):
             for k in range(7):
