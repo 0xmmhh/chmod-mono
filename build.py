@@ -11,7 +11,7 @@ from fontTools.pens.ttGlyphPen import TTGlyphPen
 from fontTools.ttLib import TTFont
 
 FONT = 'ChmodMono.ttf'
-VERSION = '1.102'
+VERSION = '1.103'
 f = TTFont('DMMono_400Regular.ttf', recalcTimestamp=False)
 cm = f.getBestCmap()
 src = f.getGlyphSet()
@@ -91,7 +91,7 @@ def palette(*colors):
 
 
 # Keep the single CPAL v0 palette layout used by 1.100.
-f['CPAL'] = buildCPAL([palette('54E4AF', 'BEA5FF', 'FF9B64')])
+f['CPAL'] = buildCPAL([palette('007550', '6435CC', 'B43C09')])
 
 
 def feature(tag, prefixes):
@@ -129,6 +129,7 @@ data = base64.b64encode(Path(FONT).read_bytes()).decode()
 Path('demo.html').write_text(Path('demo.template.html').read_text().replace('FONT_DATA', data))
 
 # Fallback for terminals that isolate arguments and expose no stylistic sets.
+f['CPAL'] = buildCPAL([palette('54E4AF', 'BEA5FF', 'FF9B64')])
 rules = base_rules
 feature('calt', [''])
 addOpenTypeFeaturesFromString(f, '\n'.join(rules), tables=['GSUB'])
@@ -137,3 +138,11 @@ for rec in f['name'].names:
         rec.string = rec.toUnicode().replace('Chmod Mono','Chmod Mono Loose').replace(
             'ChmodMono-Regular','ChmodMonoLoose-Regular').encode(rec.getEncoding())
 f.save('ChmodMonoLoose.ttf')
+
+# Some renderers treat every character in a COLR font as a color image.
+# Use the complete fallback outlines and let the terminal choose the ink.
+del f['COLR'], f['CPAL']
+for rec in f['name'].names:
+    if rec.nameID in (1, 3, 4, 6, 16):
+        rec.string = rec.toUnicode().replace('Loose', 'Terminal').encode(rec.getEncoding())
+f.save('ChmodMonoTerminal.ttf')

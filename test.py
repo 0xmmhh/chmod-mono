@@ -81,3 +81,27 @@ for file in ('ChmodMono.ttf', 'ChmodMonoLoose.ttf'):
             assert 0 <= glyph.xMin < glyph.xMax <= 600
             assert face['hhea'].descent <= glyph.yMin < glyph.yMax < 0
 print('CPAL v0, digit heights, advances and label bounds OK')
+
+# The colorless build must shape and draw exactly the Loose fallback outlines.
+terminal = TTFont('ChmodMonoTerminal.ttf')
+loose = TTFont('ChmodMonoLoose.ttf')
+assert 'COLR' not in terminal and 'CPAL' not in terminal
+assert terminal['name'].getDebugName(6) == 'ChmodMonoTerminal-Regular'
+for table in ('glyf', 'loca', 'hmtx', 'hhea', 'cmap', 'GSUB', 'post'):
+    assert terminal.reader[table] == loose.reader[table], table
+print('Terminal outlines, spacing and contextual rules match Loose')
+
+
+def contrast(color, background):
+    def luminance(rgb):
+        linear = [(v / 12.92 if v <= .04045 else ((v + .055) / 1.055)**2.4)
+                  for v in (channel / 255 for channel in rgb)]
+        return sum(a * b for a, b in zip(linear, (.2126, .7152, .0722)))
+    a, b = luminance((color.red, color.green, color.blue)), luminance(background)
+    return (max(a, b) + .05) / (min(a, b) + .05)
+
+
+for filename, bg in [('ChmodMono.ttf', (255, 255, 255)), ('ChmodMonoLoose.ttf', (22, 24, 31))]:
+    ratios = [contrast(c, bg) for c in TTFont(filename)['CPAL'].palettes[0]]
+    assert min(ratios) >= 4.5, (filename, ratios)
+    print(filename, 'contrast:', [round(v, 2) for v in ratios])

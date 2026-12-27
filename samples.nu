@@ -1,0 +1,12 @@
+print '888 755 888'
+print 'chmod 755 script.sh'
+print 'chmod 644 config.yaml'
+print 'chmod 600 id_rsa'
+print 'chmod 4755 binary'
+print 'chmod 2755 directory'
+print 'chmod 1777 tmp'
+print 'chmod 4600 secret'
+print 'chmod -R 0755 directory'
+print $"(ansi blue)chmod(ansi reset) 755 script.sh"
+print 'HTTP 404'
+print '000 111 222 333 444 555 666 777'
