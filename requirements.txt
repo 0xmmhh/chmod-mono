@@ -1,3 +1,4 @@
 fonttools
 uharfbuzz
 Pillow
+skia-pathops>=0.9

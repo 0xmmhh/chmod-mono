@@ -4,6 +4,22 @@ An OpenType monospace font that annotates numeric Unix permissions. Type `chmod 
 
 [Main font](ChmodMono.ttf) · [Terminal fallback](ChmodMonoLoose.ttf) · [Offline demo](demo.html) · [Original five-second clip](ChmodMono.mp4)
 
+## 1.101 · Dark terminal contrast
+
+Only the annotation strokes are heavier. Digit outlines and 600-unit advances are unchanged. Both fonts default to a brighter green, violet and orange for dark backgrounds. Palette 1 supports light backgrounds in apps with palette selection. The offline demo has a light-background switch.
+
+**iTerm2 + Nushell** — use Chmod Mono Loose first. A user test of 1.100 showed labels with Loose, including the ANSI example. The main variant did not show labels in that setup. The exact cause and native behavior of 1.101 are unverified. If a terminal shapes the number separately, a font cannot see the earlier command. Loose can therefore label unrelated numbers too.
+
+In Nushell, print test strings with:
+
+```nu
+print 'chmod 754 run.sh'
+print 'chmod 4755 tool'
+print 'chmod 1777 tmp'
+print $"(ansi blue)chmod(ansi reset) 755 script.sh"
+print 'HTTP 404'
+```
+
 ## Try it safely
 
 Open the downloaded demo.html locally or install ChmodMono.ttf, replace any older copy, restart your editor and select **Chmod Mono**. Enable contextual alternates (calt). Try 32–40 px first. Small labels need more space than ordinary terminal text.

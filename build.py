@@ -1,5 +1,6 @@
 """Generate Chmod Mono and its standalone preview from DM Mono."""
 import base64
+import pathops
 from pathlib import Path
 from string import ascii_letters, digits
 
@@ -10,7 +11,7 @@ from fontTools.pens.ttGlyphPen import TTGlyphPen
 from fontTools.ttLib import TTFont
 
 FONT = 'ChmodMono.ttf'
-VERSION = '1.100'
+VERSION = '1.101'
 f = TTFont('DMMono_400Regular.ttf', recalcTimestamp=False)
 cm = f.getBestCmap()
 src = f.getGlyphSet()
@@ -33,18 +34,30 @@ def permissions(value, suffix):
     return ''.join(letters) + (suffix if value & 1 else suffix.upper() if suffix != 'x' else '-')
 
 
+def heavier_letter(c):
+    # Expand only the permission outlines. Digit contours and advances stay intact.
+    sy = .32 if c.isupper() or c == 't' else .421
+    path = pathops.Path()
+    src[cm[ord(c)]].draw(TransformPen(path.getPen(), (.322, 0, 0, sy, 0, 0)))
+    edge = pathops.Path(path)
+    edge.stroke(6, pathops.LineCap.BUTT_CAP, pathops.LineJoin.BEVEL_JOIN, 2)
+    return pathops.op(path, edge, pathops.PathOp.UNION, clockwise=True)
+
+
+letters = {c: heavier_letter(c) for c in 'rwxstST'}
+
+
 def draw_label(pen, label):
     for k, c in enumerate(label):
         if c == '-':
             x = 41 + k * 194
-            pen.moveTo((x, -183))
-            pen.lineTo((x, -147))
-            pen.lineTo((x+130, -147))
-            pen.lineTo((x+130, -183))
+            pen.moveTo((x, -186))
+            pen.lineTo((x, -144))
+            pen.lineTo((x+130, -144))
+            pen.lineTo((x+130, -186))
             pen.closePath()
         else:
-            sy = .32 if c.isupper() or c == 't' else .421
-            src[cm[ord(c)]].draw(TransformPen(pen, (.322, 0, 0, sy, 9+194*k, -274)))
+            letters[c].draw(TransformPen(pen, (1, 0, 0, 1, 9+194*k, -274)))
 
 
 rules = ['languagesystem DFLT dflt;', 'languagesystem latn dflt;',
@@ -73,7 +86,15 @@ for role in range(3):
         rules.append(f'lookup {group} {{ sub @oct by [{" ".join(variants)}]; }} {group};')
 
 f['COLR'] = buildCOLR(layers, version=0)
-f['CPAL'] = buildCPAL([[(.02,.58,.40,1.), (.45,.32,.94,1.), (.89,.30,.08,1.)]])
+def palette(*colors):
+    return [tuple(channel / 255 for channel in bytes.fromhex(rgb)) + (1.0,) for rgb in colors]
+
+
+# Palette 0 is the terminal default. Palette 1 is for light backgrounds.
+f['CPAL'] = buildCPAL([
+    palette('54E4AF', 'BEA5FF', 'FF9B64'),
+    palette('007550', '6435CC', 'B43C09'),
+], paletteTypes=[2, 1])
 
 
 def feature(tag, prefixes):

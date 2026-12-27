@@ -64,3 +64,13 @@ assert shape('HTTP 404') == 'r-----r--'
 for invalid in ('12345', '07558', '7555.txt', 'x755', '2777a', '47777', '47550'):
     assert not shape(invalid), invalid
 print('Loose fallback OK')
+
+for file in ('ChmodMono.ttf', 'ChmodMonoLoose.ttf'):
+    face = TTFont(file)
+    assert face['CPAL'].paletteTypes == [2, 1]
+    for g in face.getGlyphOrder():
+        if g.startswith('bits'):
+            glyph = face['glyf'][g]
+            assert 0 <= glyph.xMin < glyph.xMax <= 600
+            assert face['hhea'].descent <= glyph.yMin < glyph.yMax < 0
+print('Both palettes and all label bounds OK')
