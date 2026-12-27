@@ -67,10 +67,17 @@ print('Loose fallback OK')
 
 for file in ('ChmodMono.ttf', 'ChmodMonoLoose.ttf'):
     face = TTFont(file)
-    assert face['CPAL'].paletteTypes == [2, 1]
+    assert face['CPAL'].version == face['COLR'].version == 0
+    assert len(face['CPAL'].palettes) == 1
+    assert len(face['CPAL'].palettes[0]) == 3
+    for name, (base, label) in face['COLR'].ColorLayers.items():
+        assert base.colorID == 65535 and label.colorID in range(3)
+        assert face['hmtx'][base.name][0] == face['hmtx'][name][0] == 600
+        assert face['glyf'][base.name].yMax == face['glyf'][name].yMax
+        assert face['glyf'][name].yMin == face['glyf'][label.name].yMin
     for g in face.getGlyphOrder():
         if g.startswith('bits'):
             glyph = face['glyf'][g]
             assert 0 <= glyph.xMin < glyph.xMax <= 600
             assert face['hhea'].descent <= glyph.yMin < glyph.yMax < 0
-print('Both palettes and all label bounds OK')
+print('CPAL v0, digit heights, advances and label bounds OK')

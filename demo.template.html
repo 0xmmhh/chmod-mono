@@ -1,5 +1,5 @@
 <!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Chmod Mono 1.101</title>
+<title>Chmod Mono 1.102</title>
 <style>
 @font-face{font-family:Chmod;src:url(data:font/ttf;base64,FONT_DATA)}
 body{margin:5vh auto;padding:0 4vw;max-width:900px;background:#16181f;color:#e0e0e1;font:16px/1.5 system-ui}
@@ -7,7 +7,8 @@ h1{letter-spacing:-.05em;margin-bottom:8px} label{display:inline-block;margin:4p
 textarea{background:#16181f;display:block;color:inherit;width:100%;margin:16px 0;padding:2%;box-sizing:border-box;border:0;border-radius:12px;font:clamp(18px,5.1vw,48px)/1.55 Chmod;font-feature-settings:"calt" 1}
 #all:checked~textarea{font-feature-settings:"calt" 0,"ss01" 1}
 #off:checked~textarea{font-feature-settings:"calt" 0,"ss01" 0}
-#light:checked~textarea{background:white;color:#191633;font-palette:light}
+#light:checked~textarea{background:white;color:#191633;font-palette:--paper}
+@font-palette-values --paper{font-family:Chmod;base-palette:0;override-colors:0 #007550,1 #6435cc,2 #b43c09}
 </style>
 <h1>Chmod Mono</h1>
 <input type=radio name=mode id=strict checked><label for=strict>After chmod</label>

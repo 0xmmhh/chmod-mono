@@ -4,11 +4,11 @@ An OpenType monospace font that annotates numeric Unix permissions. Type `chmod 
 
 [Main font](ChmodMono.ttf) · [Terminal fallback](ChmodMonoLoose.ttf) · [Offline demo](demo.html) · [Original five-second clip](ChmodMono.mp4)
 
-## 1.101 · Dark terminal contrast
+## 1.102 · Terminal compatibility candidate
 
-Only the annotation strokes are heavier. Digit outlines and 600-unit advances are unchanged. Both fonts default to a brighter green, violet and orange for dark backgrounds. Palette 1 supports light backgrounds in apps with palette selection. The offline demo has a light-background switch.
+Keeps the heavier strokes and brighter colors from 1.101. Returns to the single CPAL v0 palette layout of 1.100. The demo now uses a CSS palette override for light backgrounds.
 
-**iTerm2 + Nushell** — use Chmod Mono Loose first. A user test of 1.100 showed labels with Loose, including the ANSI example. The main variant did not show labels in that setup. The exact cause and native behavior of 1.101 are unverified. If a terminal shapes the number separately, a font cannot see the earlier command. Loose can therefore label unrelated numbers too.
+**iTerm2 + Nushell** — use Chmod Mono Loose first. A user test of 1.100 showed full-size colored labels with Loose, including the ANSI example. In 1.101, the substituted digits were visibly smaller and monochrome. The main font did not show labels in either test. Native verification of 1.102 is pending. The cause of the regression is unconfirmed.
 
 In Nushell, print test strings with:
 

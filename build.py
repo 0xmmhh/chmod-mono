@@ -11,7 +11,7 @@ from fontTools.pens.ttGlyphPen import TTGlyphPen
 from fontTools.ttLib import TTFont
 
 FONT = 'ChmodMono.ttf'
-VERSION = '1.101'
+VERSION = '1.102'
 f = TTFont('DMMono_400Regular.ttf', recalcTimestamp=False)
 cm = f.getBestCmap()
 src = f.getGlyphSet()
@@ -90,11 +90,8 @@ def palette(*colors):
     return [tuple(channel / 255 for channel in bytes.fromhex(rgb)) + (1.0,) for rgb in colors]
 
 
-# Palette 0 is the terminal default. Palette 1 is for light backgrounds.
-f['CPAL'] = buildCPAL([
-    palette('54E4AF', 'BEA5FF', 'FF9B64'),
-    palette('007550', '6435CC', 'B43C09'),
-], paletteTypes=[2, 1])
+# Keep the single CPAL v0 palette layout used by 1.100.
+f['CPAL'] = buildCPAL([palette('54E4AF', 'BEA5FF', 'FF9B64')])
 
 
 def feature(tag, prefixes):
