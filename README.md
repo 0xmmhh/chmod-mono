@@ -7,7 +7,7 @@
 </p>
 
 <p align="center">
-  <a href="demo.html">Offline demo</a> · <a href="ChmodMono.mp4">5-second video</a> · <a href="docs/technical.md">How it works</a>
+  <a href="demo.html">Offline demo</a> · <a href="ChmodMono.mp4">Watch the demo (8.8s)</a> · <a href="docs/technical.md">How it works</a>
 </p>
 
 Read the labels from left to right for **owner**, **group** and **others**. Each digit stays one cell wide. Copy `chmod 754 run.sh` and you get the original command.
